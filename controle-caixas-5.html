@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle de Produção</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #13171f;
+    --surface: #1e2330;
+    --card: #252c3e;
+    --border: #333a50;
+    --text: #e8eaf0;
+    --muted: #7a8099;
+    --accent: #4a9eff;
+    --green: #22c55e;
+    --red: #ef4444;
+    --orange: #f97316;
+    --yellow: #eab308;
+    --green-dim: #1a3d2b;
+    --red-dim: #3d1a1a;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    padding: 0 0 48px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 24px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  header .icon {
+    width: 38px; height: 38px; background: var(--accent);
+    border-radius: 10px; display: flex; align-items: center;
+    justify-content: center; font-size: 18px; flex-shrink: 0;
+  }
+  header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+  header p  { font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex; gap: 0;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .tab {
+    padding: 13px 22px;
+    font-size: 13px; font-weight: 600;
+    color: var(--muted); cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s; white-space: nowrap;
+    user-select: none;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ── MAIN ── */
+  .page { display: none; max-width: 860px; margin: 0 auto; padding: 24px 16px; flex-direction: column; gap: 20px; }
+  .page.active { display: flex; }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px 24px;
+  }
+  .section-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 1px;
+    color: var(--muted); text-transform: uppercase; margin-bottom: 14px;
+  }
+
+  /* ── COLOR CHIPS ── */
+  .chip-row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .color-chip {
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 16px; border-radius: 999px;
+    border: 2px solid transparent; cursor: pointer;
+    font-size: 13px; font-weight: 500; transition: all 0.15s;
+    background: var(--card); color: var(--text); user-select: none;
+  }
+  .color-chip:hover { border-color: var(--accent); }
+  .color-chip.selected { border-color: var(--accent); background: #1c2a3e; }
+  .color-chip .dot {
+    width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0;
+    box-shadow: 0 0 0 2px rgba(255,255,255,0.12);
+  }
+
+  /* ── SIZE BTNS ── */
+  .size-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .size-btn {
+    padding: 8px 20px; border-radius: 8px;
+    border: 2px solid var(--border); background: var(--card);
+    color: var(--text); font-family: 'Inter', sans-serif;
+    font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s;
+  }
+  .size-btn:hover { border-color: var(--accent); }
+  .size-btn.selected { border-color: var(--accent); background: #1c2a3e; color: var(--accent); }
+
+  /* ── MOVE ROW ── */
+  .move-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .move-block label {
+    display: block; font-size: 12px; font-weight: 600;
+    margin-bottom: 8px; letter-spacing: 0.3px;
+  }
+  .move-block.entrada label { color: var(--green); }
+  .move-block.saida   label { color: var(--red); }
+  .move-input-wrap { display: flex; gap: 8px; }
+  .move-input-wrap input {
+    flex: 1; background: var(--card); border: 2px solid var(--border);
+    border-radius: 9px; color: var(--text); font-family: 'Inter', sans-serif;
+    font-size: 18px; font-weight: 700; padding: 10px 14px;
+    text-align: center; outline: none; transition: border-color 0.15s; width: 100%;
+  }
+  .move-block.entrada .move-input-wrap input:focus { border-color: var(--green); }
+  .move-block.saida   .move-input-wrap input:focus { border-color: var(--red); }
+  .btn-reg {
+    padding: 0 16px; border-radius: 9px; border: none;
+    font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 700;
+    cursor: pointer; transition: opacity 0.15s; white-space: nowrap;
+  }
+  .btn-reg:hover  { opacity: 0.85; }
+  .btn-reg:active { transform: scale(0.97); }
+  .btn-reg.entrada { background: var(--green); color: #fff; }
+  .btn-reg.saida   { background: var(--red);   color: #fff; }
+
+  /* ── SALDO BAR ── */
+  .saldo-bar {
+    display: flex; align-items: center; gap: 14px;
+    margin-top: 16px; padding: 14px 18px;
+    background: var(--card); border-radius: 10px; border: 1px solid var(--border);
+  }
+  .saldo-bar .dot-saldo { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; background: var(--border); }
+  .saldo-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+  .saldo-info  { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .saldo-val   { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; color: var(--accent); margin-left: auto; }
+
+  /* ── HISTÓRICO ── */
+  .history-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .btn-clear {
+    background: none; border: 1px solid var(--border);
+    color: var(--muted); font-family: 'Inter', sans-serif;
+    font-size: 11px; padding: 5px 12px; border-radius: 6px; cursor: pointer; transition: all 0.15s;
+  }
+  .btn-clear:hover { border-color: var(--red); color: var(--red); }
+  .filter-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .filter-pill {
+    padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--card); color: var(--muted);
+    font-size: 11px; font-weight: 600; cursor: pointer; transition: all 0.15s;
+  }
+  .filter-pill.active { border-color: var(--accent); color: var(--accent); background: #1c2a3e; }
+  .history-list { display: flex; flex-direction: column; gap: 8px; }
+  .history-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px; border-radius: 10px; border: 1px solid var(--border);
+    font-size: 13px; animation: fadeIn 0.18s ease;
+  }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:translateY(0); } }
+  .history-item.entrada { background: var(--green-dim); border-color: #2d5a3d; }
+  .history-item.saida   { background: var(--red-dim);   border-color: #5a2d2d; }
+  .history-item.nivel   { background: #1e2a1e;          border-color: #2d4a2d; }
+  .history-item.descarte{ background: #2a1e10;          border-color: #5a3a1a; }
+  .hist-dot  { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .hist-type { font-size: 11px; font-weight: 700; min-width: 60px; }
+  .history-item.entrada  .hist-type { color: var(--green); }
+  .history-item.saida    .hist-type { color: var(--red); }
+  .history-item.nivel    .hist-type { color: #86efac; }
+  .history-item.descarte .hist-type { color: var(--orange); }
+  .hist-info { flex: 1; }
+  .hist-main { font-weight: 600; }
+  .hist-sub  { color: var(--muted); font-size: 12px; }
+  .hist-qty  { font-size: 16px; font-weight: 800; min-width: 48px; text-align: right; }
+  .history-item.entrada  .hist-qty { color: var(--green); }
+  .history-item.saida    .hist-qty { color: var(--red); }
+  .hist-date { font-size: 11px; color: var(--muted); text-align: right; min-width: 90px; }
+  .empty-state { text-align: center; padding: 32px; color: var(--muted); font-size: 13px; }
+  .empty-state .big { font-size: 32px; margin-bottom: 8px; }
+
+  /* ── VERNIZ: SELETOR ── */
+  .verniz-chip {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 16px; border-radius: 8px;
+    border: 2px solid var(--border); background: var(--card);
+    color: var(--text); font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s; user-select: none; position: relative;
+  }
+  .verniz-chip:hover { border-color: var(--accent); }
+  .verniz-chip.selected { border-color: var(--accent); background: #1c2a3e; color: var(--accent); }
+  .verniz-chip .del-chip {
+    width: 16px; height: 16px; border-radius: 50%;
+    background: rgba(239,68,68,0.2); color: #ef9999;
+    font-size: 11px; font-weight: 700; display: none;
+    align-items: center; justify-content: center; cursor: pointer;
+    margin-left: 4px; flex-shrink: 0;
+  }
+  .verniz-chip:hover .del-chip { display: flex; }
+
+  /* adicionar verniz */
+  .add-verniz-row { display: flex; gap: 8px; margin-top: 14px; }
+  .add-verniz-row input {
+    flex: 1; background: var(--card); border: 2px solid var(--border);
+    border-radius: 8px; color: var(--text); font-family: 'Inter', sans-serif;
+    font-size: 13px; padding: 9px 14px; outline: none; transition: border-color 0.15s;
+  }
+  .add-verniz-row input:focus { border-color: var(--accent); }
+  .add-verniz-row input::placeholder { color: var(--muted); }
+  .btn-add {
+    padding: 9px 18px; border-radius: 8px; border: none;
+    background: var(--accent); color: #fff;
+    font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 700;
+    cursor: pointer; transition: opacity 0.15s; white-space: nowrap;
+  }
+  .btn-add:hover { opacity: 0.85; }
+
+  /* ── VERNIZ: NÍVEL ── */
+  .nivel-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+  .nivel-btn {
+    padding: 10px 18px; border-radius: 10px;
+    border: 2px solid var(--border); background: var(--card);
+    color: var(--text); font-family: 'Inter', sans-serif;
+    font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .nivel-btn:hover { border-color: #555e7a; }
+  .nivel-btn.selected { border-color: var(--accent); background: #1c2a3e; }
+  .nivel-bar {
+    display: flex; gap: 3px; align-items: flex-end; height: 20px;
+  }
+  .nivel-bar span {
+    width: 5px; border-radius: 2px;
+    background: var(--border); transition: background 0.2s;
+  }
+  .nivel-btn.selected .nivel-bar span.filled { background: var(--accent); }
+
+  /* ── DESCARTE: BALDES ── */
+  .baldes-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .balde-card {
+    background: var(--card); border: 2px solid var(--border);
+    border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .balde-card.selected-balde { border-color: var(--orange); }
+  .balde-title {
+    font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 8px;
+  }
+  .balde-icon { font-size: 20px; }
+  .balde-info { font-size: 11px; color: var(--muted); }
+  .balde-actions { display: flex; flex-direction: column; gap: 8px; }
+  .balde-input-row { display: flex; gap: 6px; }
+  .balde-input-row input {
+    flex: 1; background: var(--surface); border: 2px solid var(--border);
+    border-radius: 8px; color: var(--text); font-family: 'Inter', sans-serif;
+    font-size: 16px; font-weight: 700; padding: 9px; text-align: center; outline: none;
+    transition: border-color 0.15s;
+  }
+  .balde-input-row input:focus { border-color: var(--orange); }
+  .btn-descartar {
+    padding: 0 14px; border-radius: 8px; border: none;
+    background: var(--orange); color: #fff;
+    font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 700;
+    cursor: pointer; transition: opacity 0.15s; white-space: nowrap;
+  }
+  .btn-descartar:hover { opacity: 0.85; }
+  .btn-limpar-balde {
+    padding: 7px; border-radius: 8px; border: 1px solid var(--border);
+    background: none; color: var(--muted);
+    font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s; text-align: center;
+  }
+  .btn-limpar-balde:hover { border-color: var(--green); color: var(--green); }
+  .balde-total {
+    font-size: 22px; font-weight: 800; color: var(--orange);
+    letter-spacing: -0.5px; text-align: center;
+  }
+  .balde-total-label { font-size: 10px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: #2a3348; border: 1px solid var(--border);
+    color: var(--text); padding: 10px 20px;
+    border-radius: 999px; font-size: 13px; font-weight: 500;
+    opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 999;
+  }
+  .toast.show { opacity: 1; }
+
+  @media (max-width: 520px) {
+    .move-row, .baldes-row { grid-template-columns: 1fr; }
+    .hist-date { display: none; }
+    .tab { padding: 12px 14px; font-size: 12px; }
+  }
+
+  /* ── PLACAS ── */
+  .placas-list { display: flex; flex-direction: column; gap: 8px; }
+  .placa-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px; border-radius: 10px;
+    border: 2px solid var(--border); background: var(--card);
+    cursor: pointer; transition: all 0.15s; user-select: none;
+  }
+  .placa-row:hover { border-color: #444e6a; }
+  .placa-row.selected { border-color: var(--accent); background: #1c2a3e; }
+  .placa-cod {
+    font-size: 13px; font-weight: 800; color: var(--accent);
+    min-width: 70px; letter-spacing: 0.3px;
+  }
+  .placa-nome { flex: 1; font-size: 13px; font-weight: 500; color: var(--text); }
+  .placa-saldo {
+    font-size: 12px; font-weight: 700; padding: 3px 10px;
+    border-radius: 999px; background: #1e2a3e; color: var(--accent);
+    min-width: 36px; text-align: center;
+  }
+  .placa-del {
+    width: 24px; height: 24px; border-radius: 6px;
+    background: rgba(239,68,68,0.1); color: #ef9999;
+    border: none; font-size: 13px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; transition: opacity 0.15s; flex-shrink: 0;
+  }
+  .placa-row:hover .placa-del { opacity: 1; }
+
+  .add-placa-row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .add-placa-row input {
+    background: var(--card); border: 2px solid var(--border);
+    border-radius: 8px; color: var(--text); font-family: 'Inter', sans-serif;
+    font-size: 13px; padding: 9px 14px; outline: none; transition: border-color 0.15s;
+  }
+  .add-placa-row input:focus { border-color: var(--accent); }
+  .add-placa-row input::placeholder { color: var(--muted); }
+  .add-placa-row input.inp-cod { width: 110px; }
+  .add-placa-row input.inp-nome { flex: 1; min-width: 160px; }
+
+  /* Versões */
+  .versoes-wrap { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .versao-chip {
+    padding: 6px 14px; border-radius: 8px;
+    border: 2px solid var(--border); background: var(--card);
+    font-size: 12px; font-weight: 700; color: var(--muted);
+    cursor: pointer; transition: all 0.15s; user-select: none;
+  }
+  .versao-chip:hover { border-color: var(--accent); color: var(--text); }
+  .versao-chip.selected { border-color: var(--accent); background: #1c2a3e; color: var(--accent); }
+  .btn-add-versao {
+    padding: 6px 12px; border-radius: 8px;
+    border: 2px dashed var(--border); background: none;
+    color: var(--muted); font-family: 'Inter', sans-serif;
+    font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s;
+  }
+  .btn-add-versao:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Ações de placa */
+  .acoes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .acao-btn {
+    padding: 12px 10px; border-radius: 10px; border: 2px solid var(--border);
+    background: var(--card); color: var(--text);
+    font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 700;
+    cursor: pointer; transition: all 0.15s; text-align: center; line-height: 1.4;
+  }
+  .acao-btn:hover { transform: translateY(-1px); }
+  .acao-btn:active { transform: scale(0.97); }
+  .acao-btn.entrada  { border-color: #2d5a3d; background: var(--green-dim); color: #86efac; }
+  .acao-btn.descarte { border-color: #5a2d2d; background: var(--red-dim);   color: #fca5a5; }
+  .acao-btn.ok       { border-color: #1e3a5a; background: #1a2d3e;          color: var(--accent); }
+  .acao-btn.amostra  { border-color: #3a2d1a; background: #2d1f0e;          color: #fbbf24; }
+  .acao-btn:hover.entrada  { background: #1f4d30; }
+  .acao-btn:hover.descarte { background: #4d1f1f; }
+  .acao-btn:hover.ok       { background: #1a3050; }
+  .acao-btn:hover.amostra  { background: #3d2a0e; }
+
+  .placa-selecionada-info {
+    padding: 12px 16px; border-radius: 10px;
+    background: #1c2a3e; border: 1px solid #2a4060;
+    font-size: 13px; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .placa-selecionada-info .psi-cod { font-weight: 800; color: var(--accent); }
+  .placa-selecionada-info .psi-nome { color: var(--text); }
+  .placa-selecionada-info .psi-ver { 
+    margin-left: auto; font-size: 11px; font-weight: 700;
+    color: var(--muted); background: var(--card);
+    padding: 3px 10px; border-radius: 999px;
+  }
+
+  /* hist placas */
+  .history-item.placa-entrada { background: var(--green-dim); border-color: #2d5a3d; }
+  .history-item.placa-descarte { background: var(--red-dim); border-color: #5a2d2d; }
+  .history-item.placa-ok { background: #1a2d3e; border-color: #1e3a5a; }
+  .history-item.placa-amostra { background: #2d1f0e; border-color: #3a2d1a; }
+
+
+  /* ── TOTAIS POR TAMANHO ── */
+  .totais-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
+  .total-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;text-align:center}
+  .total-card-tam{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+  .total-card-val{font-size:28px;font-weight:800;color:var(--accent);letter-spacing:-1px}
+  .total-card-label{font-size:10px;color:var(--muted);margin-top:2px}
+  @media(max-width:520px){.totais-grid{grid-template-columns:1fr 1fr}}
+
+  /* ── ETIQUETAS ── */
+  .etiq-counter{display:flex;flex-direction:column;align-items:center;gap:6px;padding:24px;background:var(--card);border-radius:12px;border:1px solid var(--border);margin-bottom:16px}
+  .etiq-num{font-size:64px;font-weight:800;color:var(--accent);letter-spacing:-3px;line-height:1}
+  .etiq-label{font-size:13px;color:var(--muted);font-weight:500}
+  .etiq-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .etiq-block label{display:block;font-size:12px;font-weight:600;margin-bottom:8px;letter-spacing:.3px}
+  .etiq-block.entrada label{color:var(--green)}
+  .etiq-block.saida label{color:var(--red)}
+
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<header>
+  <div style="display:flex;align-items:center;gap:12px;padding-right:20px;border-right:1px solid var(--border);height:100%">
+    <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0">
+      <rect width="36" height="36" rx="8" fill="#1A1D23"/>
+      <path d="M11 10 C11 10 10 11 10 18 C10 25 11 26 11 26 L13 26 C13 26 12 25 12 18 C12 11 13 10 13 10 Z" fill="white" opacity="0.9"/>
+      <path d="M25 10 C25 10 26 11 26 18 C26 25 25 26 25 26 L23 26 C23 26 24 25 24 18 C24 11 23 10 23 10 Z" fill="white" opacity="0.9"/>
+      <ellipse cx="18" cy="10.5" rx="7" ry="1.5" fill="white" opacity="0.7"/>
+      <ellipse cx="18" cy="25.5" rx="7" ry="1.5" fill="white" opacity="0.7"/>
+      <path d="M14 15 Q18 13.5 22 15" stroke="white" stroke-width="0.8" opacity="0.5" fill="none"/>
+      <path d="M14 18 Q18 16.5 22 18" stroke="white" stroke-width="0.8" opacity="0.5" fill="none"/>
+      <path d="M14 21 Q18 19.5 22 21" stroke="white" stroke-width="0.8" opacity="0.5" fill="none"/>
+    </svg>
+  <div>
+      <div style="font-family:'Sora',sans-serif;font-size:15px;font-weight:700;letter-spacing:-.3px;line-height:1.2">CAN STUDIO</div>
+      <div style="font-size:10px;font-weight:600;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase">Beyond Cans</div>
+    </div>
+  </div>
+  </div>
+  <div style="padding-left:20px">
+    <h1>Controle de Produção</h1>
+    <p>Caixas · Verniz · Descarte</p>
+  </div>
+  <div style="margin-left:auto;padding-right:16px">
+    <button onclick="exportarTudo()" style="display:flex;align-items:center;gap:6px;padding:9px 16px;border-radius:8px;font-family:Inter,sans-serif;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);transition:all .15s">⬇ Exportar (.xlsx)</button>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="setTab('caixas', this)">📦 Caixas</div>
+  <div class="tab" onclick="setTab('verniz', this)">🧴 Verniz</div>
+  <div class="tab" onclick="setTab('descarte', this)">🪣 Descarte</div>
+  <div class="tab" onclick="setTab('etiquetas', this)">🏷 Etiquetas</div>
+</div>
+
+<!-- ══════════════ ABA CAIXAS ══════════════ -->
+<div class="page active" id="page-caixas">
+  <!-- Totais por tamanho -->
+  <div class="totais-grid" id="totaisGrid"></div>
+
+  <div class="card">
+    <div class="section-label">1. Cor da Caixa</div>
+    <div class="chip-row" id="colorGrid"></div>
+  </div>
+
+  <div class="card">
+    <div class="section-label">2. Tamanho da Lata</div>
+    <div class="size-grid" id="sizeGrid"></div>
+  </div>
+
+  <div class="card">
+    <div class="section-label">3. Registrar Movimento</div>
+    <div class="move-row">
+      <div class="move-block entrada">
+        <label>⬆ ENTRADA</label>
+        <div class="move-input-wrap">
+          <input type="number" id="cxEntrada" min="0" placeholder="0">
+          <button class="btn-reg entrada" onclick="registrarCaixa('entrada')">Registrar</button>
+        </div>
+      </div>
+      <div class="move-block saida">
+        <label>⬇ SAÍDA</label>
+        <div class="move-input-wrap">
+          <input type="number" id="cxSaida" min="0" placeholder="0">
+          <button class="btn-reg saida" onclick="registrarCaixa('saida')">Registrar</button>
+        </div>
+      </div>
+    </div>
+    <div class="saldo-bar">
+      <div class="dot-saldo" id="cxDot"></div>
+      <div>
+        <div class="saldo-label">Saldo atual</div>
+        <div class="saldo-info" id="cxInfo">Selecione cor e tamanho</div>
+      </div>
+      <div class="saldo-val" id="cxVal">—</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="history-header">
+      <div class="section-label" style="margin-bottom:0">Histórico de Caixas</div>
+      <button class="btn-clear" onclick="limparHist('caixas')">Limpar</button>
+    </div>
+    <div class="filter-row">
+      <div class="filter-pill active" onclick="setFilter('caixas','todos',this)">Todos</div>
+      <div class="filter-pill" onclick="setFilter('caixas','entrada',this)">Entradas</div>
+      <div class="filter-pill" onclick="setFilter('caixas','saida',this)">Saídas</div>
+    </div>
+    <div class="history-list" id="histCaixas"></div>
+  </div>
+
+</div>
+
+<!-- ══════════════ ABA VERNIZ ══════════════ -->
+<div class="page" id="page-verniz">
+
+  <div class="card">
+    <div class="section-label">1. Selecionar Verniz</div>
+    <div class="chip-row" id="vernizGrid"></div>
+    <div class="add-verniz-row">
+      <input type="text" id="novoVerniz" placeholder="Nome do novo verniz (ex: 820G)" maxlength="20">
+      <button class="btn-add" onclick="adicionarVerniz()">+ Adicionar</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-label">2. Nível Atual</div>
+    <div class="nivel-grid" id="nivelGrid"></div>
+  </div>
+
+  <div class="card">
+    <div class="section-label">3. Registrar Nível</div>
+    <button class="btn-reg entrada" style="width:100%;padding:14px;font-size:15px;border-radius:10px" onclick="registrarNivel()">✅ Registrar Nível Atual</button>
+    <div class="saldo-bar" style="margin-top:12px">
+      <div class="dot-saldo" style="background:#a78bfa"></div>
+      <div>
+        <div class="saldo-label">Último nível registrado</div>
+        <div class="saldo-info" id="vxInfo">Selecione verniz e nível</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="history-header">
+      <div class="section-label" style="margin-bottom:0">Histórico de Verniz</div>
+      <button class="btn-clear" onclick="limparHist('verniz')">Limpar</button>
+    </div>
+    <div class="filter-row">
+      <div class="filter-pill active" onclick="setFilter('verniz','todos',this)">Todos</div>
+    </div>
+    <div class="history-list" id="histVerniz"></div>
+  </div>
+
+</div>
+
+<!-- ══════════════ ABA DESCARTE ══════════════ -->
+<div class="page" id="page-descarte">
+
+  <div class="card">
+    <div class="section-label">Baldes de Descarte</div>
+    <div class="baldes-row">
+
+      <div class="balde-card" id="baldeCard1">
+        <div class="balde-title">
+          <span class="balde-icon">🪣</span> Balde 1
+        </div>
+        <div>
+          <div class="balde-total" id="baldeTotal1">0</div>
+          <div class="balde-total-label">unidades descartadas</div>
+        </div>
+        <div class="balde-actions">
+          <div class="balde-input-row">
+            <input type="number" id="baldeInput1" min="0" placeholder="Qtd">
+            <button class="btn-descartar" onclick="descartar(1)">Descartar</button>
+          </div>
+          <button class="btn-limpar-balde" onclick="limparBalde(1)">✅ Balde limpo / zerar</button>
+        </div>
+      </div>
+
+      <div class="balde-card" id="baldeCard2">
+        <div class="balde-title">
+          <span class="balde-icon">🪣</span> Balde 2
+        </div>
+        <div>
+          <div class="balde-total" id="baldeTotal2">0</div>
+          <div class="balde-total-label">unidades descartadas</div>
+        </div>
+        <div class="balde-actions">
+          <div class="balde-input-row">
+            <input type="number" id="baldeInput2" min="0" placeholder="Qtd">
+            <button class="btn-descartar" onclick="descartar(2)">Descartar</button>
+          </div>
+          <button class="btn-limpar-balde" onclick="limparBalde(2)">✅ Balde limpo / zerar</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="history-header">
+      <div class="section-label" style="margin-bottom:0">Histórico de Descarte</div>
+      <button class="btn-clear" onclick="limparHist('descarte')">Limpar</button>
+    </div>
+    <div class="history-list" id="histDescarte"></div>
+  </div>
+
+</div>
+
+<!-- ══════════════ ABA ETIQUETAS ══════════════ -->
+<div class="page" id="page-etiquetas">
+
+  <div class="card">
+    <div class="section-label">Etiquetas em Estoque</div>
+    <div class="etiq-counter">
+      <div class="etiq-num" id="etiqTotal">0</div>
+      <div class="etiq-label">etiquetas guardadas</div>
+    </div>
+    <div class="etiq-btns">
+      <div class="etiq-block entrada">
+        <label>⬆ ENTRADA</label>
+        <div class="move-input-wrap">
+          <input type="number" id="etiqEntrada" min="0" placeholder="0">
+          <button class="btn-reg entrada" onclick="registrarEtiq('entrada')">Registrar</button>
+        </div>
+      </div>
+      <div class="etiq-block saida">
+        <label>⬇ SAÍDA</label>
+        <div class="move-input-wrap">
+          <input type="number" id="etiqSaida" min="0" placeholder="0">
+          <button class="btn-reg saida" onclick="registrarEtiq('saida')">Registrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="history-header">
+      <div class="section-label" style="margin-bottom:0">Histórico de Etiquetas</div>
+      <button class="btn-clear" onclick="limparHist('etiquetas')">Limpar</button>
+    </div>
+    <div class="history-list" id="histEtiquetas"></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════
+//  CONFIGURAÇÃO FIXA
+// ═══════════════════════════════════════════
+const CAIXAS = [
+  { nome: 'Amarela',  cor: '#eab308' },
+  { nome: 'Verde',    cor: '#22c55e' },
+  { nome: 'Azul',     cor: '#3b82f6' },
+  { nome: 'Vermelho', cor: '#ef4444' },
+];
+const TAMANHOS = ['473', '355', '350', '269'];
+
+const NIVEIS = [
+  { label: 'Vazio',       bars: 0, color: '#ef4444' },
+  { label: 'Baixo',       bars: 1, color: '#f97316' },
+  { label: 'Médio-Baixo', bars: 2, color: '#eab308' },
+  { label: 'Médio',       bars: 3, color: '#84cc16' },
+  { label: 'Médio-Alto',  bars: 4, color: '#22c55e' },
+  { label: 'Cheio',       bars: 5, color: '#22c55e' },
+];
+
+// ═══════════════════════════════════════════
+//  ESTADO
+// ═══════════════════════════════════════════
+let cxColor = null, cxSize = null, cxFiltro = 'todos';
+let vxNome  = null, vxNivel = null, vxFiltro = 'todos';
+
+let vernizes    = JSON.parse(localStorage.getItem('vernizes')    || '["802G","803","813","814G"]');
+let histCaixas  = JSON.parse(localStorage.getItem('histCaixas')  || '[]');
+let histVerniz  = JSON.parse(localStorage.getItem('histVerniz')  || '[]');
+let histDscarte = JSON.parse(localStorage.getItem('histDscarte') || '[]');
+let baldes      = JSON.parse(localStorage.getItem('baldes')      || '[0,0]');
+
+function save(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+
+// ═══════════════════════════════════════════
+//  TABS
+// ═══════════════════════════════════════════
+function setTab(id, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('page-' + id).classList.add('active');
+}
+
+// ═══════════════════════════════════════════
+//  CAIXAS
+// ═══════════════════════════════════════════
+function buildCaixas() {
+  const cg = document.getElementById('colorGrid');
+  cg.innerHTML = '';
+  CAIXAS.forEach(c => {
+    const el = document.createElement('div');
+    el.className = 'color-chip';
+    el.innerHTML = `<span class="dot" style="background:${c.cor}"></span>${c.nome}`;
+    el.onclick = () => {
+      document.querySelectorAll('#colorGrid .color-chip').forEach(e => e.classList.remove('selected'));
+      el.classList.add('selected');
+      cxColor = c; atualizarSaldoCaixa();
+    };
+    cg.appendChild(el);
+  });
+
+  const sg = document.getElementById('sizeGrid');
+  sg.innerHTML = '';
+  TAMANHOS.forEach(t => {
+    const btn = document.createElement('button');
+    btn.className = 'size-btn'; btn.textContent = t;
+    btn.onclick = () => {
+      document.querySelectorAll('.size-btn').forEach(e => e.classList.remove('selected'));
+      btn.classList.add('selected');
+      cxSize = t; atualizarSaldoCaixa();
+    };
+    sg.appendChild(btn);
+  });
+}
+
+function getSaldoCaixa(cor, tam) {
+  return histCaixas.filter(h => h.cor === cor && h.tam === tam)
+    .reduce((a, h) => a + (h.tipo === 'entrada' ? h.qty : -h.qty), 0);
+}
+
+function atualizarSaldoCaixa() {
+  const dot  = document.getElementById('cxDot');
+  const val  = document.getElementById('cxVal');
+  const info = document.getElementById('cxInfo');
+  if (!cxColor || !cxSize) {
+    dot.style.background = 'var(--border)'; val.textContent = '—';
+    info.textContent = 'Selecione cor e tamanho'; return;
+  }
+  const s = getSaldoCaixa(cxColor.nome, cxSize);
+  dot.style.background = cxColor.cor;
+  val.textContent = s;
+  val.style.color = s < 0 ? '#ef4444' : s === 0 ? 'var(--muted)' : 'var(--accent)';
+  info.textContent = `Caixa ${cxColor.nome} · Lata ${cxSize}`;
+}
+
+function registrarCaixa(tipo) {
+  if (!cxColor) return toast('⚠ Selecione a cor da caixa!');
+  if (!cxSize)  return toast('⚠ Selecione o tamanho da lata!');
+  const inp = document.getElementById(tipo === 'entrada' ? 'cxEntrada' : 'cxSaida');
+  const qty = parseInt(inp.value);
+  if (!qty || qty <= 0) return toast('⚠ Digite uma quantidade válida!');
+  const now = new Date();
+  histCaixas.unshift({ id: Date.now(), tipo, cor: cxColor.nome, corHex: cxColor.cor, tam: cxSize,
+    qty, data: now.toLocaleDateString('pt-BR'),
+    hora: now.toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'}) });
+  save('histCaixas', histCaixas);
+  inp.value = '';
+  atualizarSaldoCaixa();
+  renderHistCaixas();
+  renderTotais();
+  toast(tipo === 'entrada' ? `✅ Entrada de ${qty} registrada!` : `✅ Saída de ${qty} registrada!`);
+}
+
+function renderHistCaixas() {
+  const list = document.getElementById('histCaixas');
+  const itens = cxFiltro === 'todos' ? histCaixas : histCaixas.filter(h => h.tipo === cxFiltro);
+  if (!itens.length) { list.innerHTML = emptyHTML(); return; }
+  list.innerHTML = itens.map(h => `
+    <div class="history-item ${h.tipo}">
+      <span class="hist-dot" style="background:${h.corHex}"></span>
+      <span class="hist-type">${h.tipo === 'entrada' ? '⬆ ENTRADA' : '⬇ SAÍDA'}</span>
+      <div class="hist-info">
+        <div class="hist-main">Caixa ${h.cor}</div>
+        <div class="hist-sub">Lata ${h.tam}</div>
+      </div>
+      <div class="hist-qty">${h.tipo === 'entrada' ? '+' : '-'}${h.qty}</div>
+      <div class="hist-date">${h.data}<br>${h.hora}</div>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════
+//  VERNIZ
+// ═══════════════════════════════════════════
+function buildVerniz() {
+  const vg = document.getElementById('vernizGrid');
+  vg.innerHTML = '';
+  vernizes.forEach((v, i) => {
+    const el = document.createElement('div');
+    el.className = 'verniz-chip' + (vxNome === v ? ' selected' : '');
+    el.innerHTML = `${v}<span class="del-chip" title="Remover">✕</span>`;
+    el.onclick = (e) => {
+      if (e.target.classList.contains('del-chip')) return removerVerniz(v);
+      document.querySelectorAll('.verniz-chip').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+      vxNome = v; atualizarInfoVerniz();
+    };
+    vg.appendChild(el);
+  });
+}
+
+function adicionarVerniz() {
+  const inp = document.getElementById('novoVerniz');
+  const nome = inp.value.trim().toUpperCase();
+  if (!nome) return toast('⚠ Digite o nome do verniz!');
+  if (vernizes.includes(nome)) return toast('⚠ Verniz já existe!');
+  vernizes.push(nome);
+  save('vernizes', vernizes);
+  inp.value = '';
+  buildVerniz();
+  toast(`✅ Verniz "${nome}" adicionado!`);
+}
+
+function removerVerniz(nome) {
+  if (!confirm(`Remover o verniz "${nome}" da lista?`)) return;
+  vernizes = vernizes.filter(v => v !== nome);
+  if (vxNome === nome) { vxNome = null; atualizarInfoVerniz(); }
+  save('vernizes', vernizes);
+  buildVerniz();
+  toast(`🗑 Verniz "${nome}" removido.`);
+}
+
+function buildNiveis() {
+  const ng = document.getElementById('nivelGrid');
+  ng.innerHTML = '';
+  NIVEIS.forEach(n => {
+    const el = document.createElement('div');
+    el.className = 'nivel-btn';
+    const barsHTML = Array.from({length: 5}, (_, i) =>
+      `<span style="height:${(i+1)*4}px" class="${i < n.bars ? 'filled' : ''}"></span>`
+    ).join('');
+    el.innerHTML = `<div class="nivel-bar">${barsHTML}</div>${n.label}`;
+    el.onclick = () => {
+      document.querySelectorAll('.nivel-btn').forEach(b => b.classList.remove('selected'));
+      el.classList.add('selected');
+      // update bar colors
+      el.querySelectorAll('.nivel-bar span.filled').forEach(s => s.style.background = n.color);
+      vxNivel = n; atualizarInfoVerniz();
+    };
+    ng.appendChild(el);
+  });
+}
+
+function atualizarInfoVerniz() {
+  const info = document.getElementById('vxInfo');
+  if (!info) return;
+  if (!vxNome && !vxNivel) { info.textContent = 'Selecione verniz e nível'; return; }
+  const partes = [];
+  if (vxNome)  partes.push(vxNome);
+  if (vxNivel) partes.push(vxNivel.label);
+  info.textContent = partes.join(' · ');
+}
+
+// registrarVerniz removido — use registrarNivel()
+
+function registrarNivel() {
+  if (!vxNome)  return toast('⚠ Selecione um verniz!');
+  if (!vxNivel) return toast('⚠ Selecione o nível!');
+  const now = new Date();
+  histVerniz.unshift({ id: Date.now(), tipo: 'nivel', nome: vxNome, nivel: vxNivel.label, qty: null,
+    data: now.toLocaleDateString('pt-BR'),
+    hora: now.toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'}) });
+  save('histVerniz', histVerniz);
+  renderHistVerniz();
+  toast(`✅ Nível "${vxNivel.label}" registrado para ${vxNome}!`);
+}
+
+function renderHistVerniz() {
+  const list = document.getElementById('histVerniz');
+  if (!list) return;
+  if (!histVerniz.length) { list.innerHTML = emptyHTML(); return; }
+  list.innerHTML = histVerniz.map(function(h) {
+    return '<div class="history-item nivel">' +
+      '<span class="hist-dot" style="background:#a78bfa"></span>' +
+      '<span class="hist-type" style="color:#a78bfa">📊 NÍVEL</span>' +
+      '<div class="hist-info">' +
+        '<div class="hist-main">' + h.nome + '</div>' +
+        '<div class="hist-sub" style="color:#a78bfa;font-weight:600">' + (h.nivel || '—') + '</div>' +
+      '</div>' +
+      '<div class="hist-date">' + h.data + '<br>' + h.hora + '</div>' +
+    '</div>';
+  }).join('');
+}
+
+// ═══════════════════════════════════════════
+//  DESCARTE
+// ═══════════════════════════════════════════
+function descartar(n) {
+  const inp = document.getElementById('baldeInput' + n);
+  const qty = parseInt(inp.value);
+  if (!qty || qty <= 0) return toast('⚠ Digite uma quantidade!');
+  baldes[n-1] += qty;
+  save('baldes', baldes);
+  const now = new Date();
+  histDscarte.unshift({ id: Date.now(), balde: n, tipo: 'descarte', qty,
+    data: now.toLocaleDateString('pt-BR'),
+    hora: now.toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'}) });
+  save('histDscarte', histDscarte);
+  inp.value = '';
+  atualizarBaldes();
+  renderHistDescarte();
+renderTotais();
+atualizarEtiq();
+renderHistEtiq();
+  toast(`🗑 ${qty} unidades descartadas no Balde ${n}!`);
+}
+
+function limparBalde(n) {
+  const card = document.getElementById('baldeCard' + n);
+  if (card.querySelector('.confirm-limpar')) return;
+  const div = document.createElement('div');
+  div.className = 'confirm-limpar';
+  div.style.cssText = 'background:#1a2d1a;border:1px solid #22c55e;border-radius:8px;padding:10px 14px;font-size:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;';
+  div.innerHTML = '<span style="flex:1;color:#86efac">Confirmar limpeza do Balde ' + n + '?</span>'
+    + '<button onclick="confirmarLimpeza(' + n + ')" style="background:#22c55e;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-family:Inter,sans-serif;font-size:12px;font-weight:700;cursor:pointer;">Confirmar</button>'
+    + '<button onclick="this.closest(\'.confirm-limpar\').remove()" style="background:none;border:1px solid #444;color:#aaa;border-radius:6px;padding:6px 10px;font-family:Inter,sans-serif;font-size:12px;cursor:pointer;">Cancelar</button>';
+  card.querySelector('.balde-actions').appendChild(div);
+}
+
+function confirmarLimpeza(n) {
+  const now = new Date();
+  histDscarte.unshift({ id: Date.now(), balde: n, tipo: 'limpeza', qty: baldes[n-1],
+    data: now.toLocaleDateString('pt-BR'),
+    hora: now.toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'}) });
+  baldes[n-1] = 0;
+  save('baldes', baldes);
+  save('histDscarte', histDscarte);
+  document.querySelector('#baldeCard' + n + ' .confirm-limpar').remove();
+  atualizarBaldes();
+  renderHistDescarte();
+  toast('Balde ' + n + ' marcado como limpo!');
+}
+
+function atualizarBaldes() {
+  [1,2].forEach(n => {
+    document.getElementById('baldeTotal' + n).textContent = baldes[n-1];
+  });
+}
+
+function renderHistDescarte() {
+  const list = document.getElementById('histDescarte');
+  if (!histDscarte.length) { list.innerHTML = emptyHTML(); return; }
+  list.innerHTML = histDscarte.map(h => `
+    <div class="history-item ${h.tipo === 'limpeza' ? 'nivel' : 'descarte'}">
+      <span class="hist-dot" style="background:${h.tipo==='limpeza' ? '#22c55e' : '#f97316'}"></span>
+      <span class="hist-type">${h.tipo === 'limpeza' ? '✅ LIMPO' : '🗑 DESCARTE'}</span>
+      <div class="hist-info">
+        <div class="hist-main">Balde ${h.balde}</div>
+        <div class="hist-sub">${h.tipo === 'limpeza' ? 'Total descartado: ' + h.qty : ''}</div>
+      </div>
+      <div class="hist-qty" style="color:${h.tipo==='limpeza'?'#22c55e':'#f97316'}">${h.tipo==='limpeza'?'ZERADO':'+'+h.qty}</div>
+      <div class="hist-date">${h.data}<br>${h.hora}</div>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════════
+function setFilter(aba, f, el) {
+  if (aba === 'caixas') { cxFiltro = f; renderHistCaixas(); }
+  if (aba === 'verniz') { vxFiltro = f; renderHistVerniz(); }
+  if (aba === 'placas') { plFiltro = f; renderHistPlacas(); }
+  // só desativa pills da mesma seção
+  el.closest('.card').querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function limparHist(aba) {
+  // confirmação inline para evitar problema com iframe
+  const btn = event.target;
+  if (btn.dataset.confirming) {
+    btn.dataset.confirming = '';
+    btn.textContent = 'Limpar';
+    btn.style.borderColor = '';
+    btn.style.color = '';
+  } else {
+    btn.dataset.confirming = '1';
+    btn.textContent = 'Confirmar?';
+    btn.style.borderColor = '#ef4444';
+    btn.style.color = '#ef4444';
+    setTimeout(() => { if(btn.dataset.confirming){btn.dataset.confirming='';btn.textContent='Limpar';btn.style.borderColor='';btn.style.color='';} }, 3000);
+    return;
+  }
+  if (aba === 'caixas')  { histCaixas = []; save('histCaixas', histCaixas); renderHistCaixas(); atualizarSaldoCaixa(); }
+  if (aba === 'verniz')  { histVerniz = []; save('histVerniz', histVerniz); renderHistVerniz(); atualizarInfoVerniz(); }
+  if (aba === 'descarte'){ histDscarte = []; save('histDscarte', histDscarte); renderHistDescarte(); }
+  if (aba === 'etiquetas') { histEtiq = []; save('histEtiquetas', histEtiq); renderHistEtiq(); atualizarEtiq(); }
+  toast('🗑 Histórico apagado.');
+}
+
+function emptyHTML() {
+  return `<div class="empty-state"><div class="big">📋</div>Nenhum registro ainda.</div>`;
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+
+// ═══════════════════════════════════════════
+//  PLACAS
+// ═══════════════════════════════════════════
+const PLACAS_FIXAS = [];  // Adicione suas placas fixas aqui: { cod: 'ARQ1', nome: 'Nome da Placa' }
+
+let placas     = JSON.parse(localStorage.getItem('placas')     || JSON.stringify(PLACAS_FIXAS));
+let histPlacas = JSON.parse(localStorage.getItem('histPlacas') || '[]');
+let versoes    = JSON.parse(localStorage.getItem('versoes')    || '{}'); // { cod: ['V1','V2',...] }
+let plFiltro   = 'todos';
+let plSel      = null;   // { cod, nome }
+let plVer      = null;   // 'V1' | null
+
+function buildPlacas() {
+  const list = document.getElementById('placasList');
+  if (!placas.length) {
+    list.innerHTML = '<div class="empty-state"><div class="big">🗂</div>Nenhuma placa cadastrada.</div>';
+    return;
+  }
+  list.innerHTML = '';
+  placas.forEach(p => {
+    const saldo = getPlacaSaldo(p.cod);
+    const row = document.createElement('div');
+    row.className = 'placa-row' + (plSel && plSel.cod === p.cod ? ' selected' : '');
+    row.innerHTML = `
+      <span class="placa-cod">${p.cod}</span>
+      <span class="placa-nome">${p.nome}</span>
+      <span class="placa-saldo">${saldo}</span>
+      <button class="placa-del" title="Remover placa" onclick="event.stopPropagation();removerPlaca('${p.cod}')">✕</button>
+    `;
+    row.onclick = () => selecionarPlaca(p);
+    list.appendChild(row);
+  });
+}
+
+function getPlacaSaldo(cod) {
+  return histPlacas.filter(h => h.cod === cod)
+    .reduce((a, h) => a + (h.acao === 'entrada' ? 1 : h.acao === 'descarte' ? -1 : 0), 0);
+}
+
+function selecionarPlaca(p) {
+  plSel = p; plVer = null;
+  buildPlacas();
+  buildVersoes();
+  atualizarPlacaInfo();
+  document.getElementById('cardVersao').style.display = 'block';
+  document.getElementById('cardAcoes').style.display  = 'block';
+}
+
+function buildVersoes() {
+  if (!plSel) return;
+  const wrap = document.getElementById('versoesWrap');
+  const vList = versoes[plSel.cod] || [];
+  wrap.innerHTML = '';
+
+  // chip "Nenhuma" (sem versão)
+  const nenhum = document.createElement('div');
+  nenhum.className = 'versao-chip' + (!plVer ? ' selected' : '');
+  nenhum.textContent = 'Sem versão';
+  nenhum.onclick = () => { plVer = null; buildVersoes(); atualizarPlacaInfo(); };
+  wrap.appendChild(nenhum);
+
+  vList.forEach(v => {
+    const chip = document.createElement('div');
+    chip.className = 'versao-chip' + (plVer === v ? ' selected' : '');
+    chip.textContent = v;
+    chip.onclick = () => { plVer = v; buildVersoes(); atualizarPlacaInfo(); };
+    wrap.appendChild(chip);
+  });
+
+  // botão adicionar versão
+  const btnAdd = document.createElement('button');
+  btnAdd.className = 'btn-add-versao';
+  btnAdd.textContent = '+ Nova versão';
+  btnAdd.onclick = () => {
+    const num = (vList.length + 1);
+    const nova = 'V' + num;
+    if (!versoes[plSel.cod]) versoes[plSel.cod] = [];
+    versoes[plSel.cod].push(nova);
+    save('versoes', versoes);
+    plVer = nova;
+    buildVersoes();
+    atualizarPlacaInfo();
+    toast('Versão ' + nova + ' adicionada para ' + plSel.cod);
+  };
+  wrap.appendChild(btnAdd);
+}
+
+function atualizarPlacaInfo() {
+  if (!plSel) return;
+  document.getElementById('psiCod').textContent  = plSel.cod;
+  document.getElementById('psiNome').textContent = plSel.nome;
+  document.getElementById('psiVer').textContent  = plVer ? plSel.cod + ' ' + plVer : 'Sem versão';
+}
+
+function adicionarPlaca() {
+  const cod  = document.getElementById('novPlacaCod').value.trim().toUpperCase();
+  const nome = document.getElementById('novPlacaNome').value.trim();
+  if (!cod)  return toast('⚠ Digite o código da placa!');
+  if (!nome) return toast('⚠ Digite o nome da placa!');
+  if (placas.find(p => p.cod === cod)) return toast('⚠ Código já existe!');
+  placas.push({ cod, nome });
+  save('placas', placas);
+  document.getElementById('novPlacaCod').value  = '';
+  document.getElementById('novPlacaNome').value = '';
+  buildPlacas();
+  toast('Placa ' + cod + ' adicionada!');
+}
+
+function removerPlaca(cod) {
+  const rows = document.querySelectorAll('.placa-row');
+  let card = null;
+  rows.forEach(r => { if (r.querySelector('.placa-cod') && r.querySelector('.placa-cod').textContent === cod) card = r; });
+  if (card && card.nextSibling && card.nextSibling.classList && card.nextSibling.classList.contains('confirm-del-placa')) return;
+  if (card) {
+    const conf = document.createElement('div');
+    conf.className = 'confirm-del-placa';
+    conf.style.cssText = 'background:#2d1a1a;border:1px solid #ef4444;border-radius:8px;padding:8px 12px;font-size:12px;display:flex;align-items:center;gap:8px;margin-top:6px;';
+    const msg = document.createElement('span');
+    msg.style.cssText = 'flex:1;color:#fca5a5';
+    msg.textContent = 'Remover ' + cod + '?';
+    const btnSim = document.createElement('button');
+    btnSim.textContent = 'Sim';
+    btnSim.style.cssText = 'background:#ef4444;color:#fff;border:none;border-radius:6px;padding:5px 10px;font-family:Inter,sans-serif;font-size:12px;font-weight:700;cursor:pointer;';
+    btnSim.onclick = function() { confirmarRemoverPlaca(cod); };
+    const btnNao = document.createElement('button');
+    btnNao.textContent = 'Não';
+    btnNao.style.cssText = 'background:none;border:1px solid #444;color:#aaa;border-radius:6px;padding:5px 8px;font-family:Inter,sans-serif;font-size:12px;cursor:pointer;';
+    btnNao.onclick = function() { conf.remove(); };
+    conf.appendChild(msg); conf.appendChild(btnSim); conf.appendChild(btnNao);
+    card.parentNode.insertBefore(conf, card.nextSibling);
+  } else {
+    confirmarRemoverPlaca(cod);
+  }
+}
+
+function confirmarRemoverPlaca(cod) {
+  placas = placas.filter(p => p.cod !== cod);
+  save('placas', placas);
+  if (plSel && plSel.cod === cod) {
+    plSel = null; plVer = null;
+    document.getElementById('cardVersao').style.display = 'none';
+    document.getElementById('cardAcoes').style.display  = 'none';
+  }
+  buildPlacas();
+  toast('Placa ' + cod + ' removida.');
+}
+
+function registrarPlaca(acao) {
+  if (!plSel) return toast('⚠ Selecione uma placa!');
+  const now = new Date();
+  const labels = { entrada:'Entrada', descarte:'Descarte', ok:'Placa OK', amostra:'Precisa de outra' };
+  histPlacas.unshift({
+    id: Date.now(), acao, cod: plSel.cod, nome: plSel.nome,
+    versao: plVer || null,
+    label: labels[acao],
+    data: now.toLocaleDateString('pt-BR'),
+    hora: now.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'})
+  });
+  save('histPlacas', histPlacas);
+  buildPlacas();
+  renderHistPlacas();
+  const msgs = {
+    entrada:  'Entrada registrada para ' + plSel.cod + (plVer ? ' ' + plVer : '') + '!',
+    descarte: 'Descarte registrado para ' + plSel.cod + '!',
+    ok:       plSel.cod + (plVer ? ' ' + plVer : '') + ' marcada como OK!',
+    amostra:  plSel.cod + (plVer ? ' ' + plVer : '') + ' marcada como Precisa de outra!'
+  };
+  toast(msgs[acao]);
+}
+
+function renderHistPlacas() {
+  const list = document.getElementById('histPlacas');
+  let itens = plFiltro === 'todos' ? histPlacas : histPlacas.filter(h => h.acao === plFiltro);
+  if (!itens.length) { list.innerHTML = emptyHTML(); return; }
+  const icons = { entrada:'⬆', descarte:'⬇', ok:'✅', amostra:'⚠' };
+  const colors = { entrada:'#86efac', descarte:'#fca5a5', ok:'var(--accent)', amostra:'#fbbf24' };
+  list.innerHTML = itens.map(h => `
+    <div class="history-item placa-${h.acao}">
+      <span class="hist-dot" style="background:${colors[h.acao]}"></span>
+      <span class="hist-type" style="color:${colors[h.acao]}">${icons[h.acao]} ${h.label.toUpperCase()}</span>
+      <div class="hist-info">
+        <div class="hist-main">${h.cod}${h.versao ? ' <span style="color:var(--muted);font-weight:500">' + h.versao + '</span>' : ''}</div>
+        <div class="hist-sub">${h.nome}</div>
+      </div>
+      <div class="hist-date">${h.data}<br>${h.hora}</div>
+    </div>`).join('');
+}
+
+
+// ═══════════════════════════════════════════
+//  TOTAIS POR TAMANHO
+// ═══════════════════════════════════════════
+function renderTotais() {
+  const grid = document.getElementById('totaisGrid');
+  if (!grid) return;
+  grid.innerHTML = TAMANHOS.map(tam => {
+    // somar todas as cores para esse tamanho
+    const saldo = histCaixas
+      .filter(h => h.tam === tam)
+      .reduce((a, h) => a + (h.tipo === 'entrada' ? h.qty : -h.qty), 0);
+    return `
+      <div class="total-card">
+        <div class="total-card-tam">${tam}</div>
+        <div class="total-card-val" style="color:${saldo < 0 ? 'var(--red)' : saldo === 0 ? 'var(--muted)' : 'var(--accent)'}">${saldo}</div>
+        <div class="total-card-label">caixas</div>
+      </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════
+//  ETIQUETAS
+// ═══════════════════════════════════════════
+let histEtiq = JSON.parse(localStorage.getItem('histEtiquetas') || '[]');
+
+function getSaldoEtiq() {
+  return histEtiq.reduce((a, h) => a + (h.tipo === 'entrada' ? h.qty : -h.qty), 0);
+}
+
+function atualizarEtiq() {
+  const s = getSaldoEtiq();
+  const el = document.getElementById('etiqTotal');
+  if (el) {
+    el.textContent = s;
+    el.style.color = s < 0 ? 'var(--red)' : s === 0 ? 'var(--muted)' : 'var(--accent)';
+  }
+}
+
+function registrarEtiq(tipo) {
+  const inp = document.getElementById(tipo === 'entrada' ? 'etiqEntrada' : 'etiqSaida');
+  const qty = parseInt(inp.value);
+  if (!qty || qty <= 0) { toast('⚠ Digite uma quantidade válida!'); return; }
+  const now = new Date();
+  histEtiq.unshift({
+    id: Date.now(), tipo, qty,
+    data: now.toLocaleDateString('pt-BR'),
+    hora: now.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'})
+  });
+  save('histEtiquetas', histEtiq);
+  inp.value = '';
+  atualizarEtiq();
+  renderHistEtiq();
+  toast(tipo === 'entrada' ? `✅ +${qty} etiquetas registradas!` : `✅ -${qty} etiquetas registradas!`);
+}
+
+function renderHistEtiq() {
+  const list = document.getElementById('histEtiquetas');
+  if (!list) return;
+  if (!histEtiq.length) { list.innerHTML = emptyHTML(); return; }
+  list.innerHTML = histEtiq.map(h => `
+    <div class="history-item ${h.tipo}">
+      <span class="hist-dot" style="background:${h.tipo==='entrada'?'var(--green)':'var(--red)'}"></span>
+      <span class="hist-type">${h.tipo === 'entrada' ? '⬆ ENTRADA' : '⬇ SAÍDA'}</span>
+      <div class="hist-info">
+        <div class="hist-main">Etiquetas</div>
+      </div>
+      <div class="hist-qty">${h.tipo === 'entrada' ? '+' : '-'}${h.qty}</div>
+      <div class="hist-date">${h.data}<br>${h.hora}</div>
+    </div>`).join('');
+}
+
+
+// ═══════════════════════════════════════════
+//  EXPORTAR TUDO EM XLSX
+// ═══════════════════════════════════════════
+function exportarTudo() {
+  const wb = XLSX.utils.book_new();
+
+  // ── Aba Caixas ──
+  const caixasHead = ['Data','Hora','Tipo','Cor','Tamanho','Quantidade'];
+  const caixasRows = histCaixas.map(h => [
+    h.data, h.hora,
+    h.tipo === 'entrada' ? 'Entrada' : 'Saída',
+    h.cor, h.tam, h.tipo === 'entrada' ? h.qty : -h.qty
+  ]);
+  // Adicionar totais por tamanho
+  caixasRows.push([]);
+  caixasRows.push(['TOTAIS POR TAMANHO','','','','','']);
+  TAMANHOS.forEach(tam => {
+    const saldo = histCaixas.filter(h => h.tam === tam)
+      .reduce((a,h) => a + (h.tipo==='entrada' ? h.qty : -h.qty), 0);
+    caixasRows.push(['',tam,'','','Saldo:', saldo]);
+  });
+  const wsCaixas = XLSX.utils.aoa_to_sheet([caixasHead, ...caixasRows]);
+  wsCaixas['!cols'] = [{wch:12},{wch:8},{wch:10},{wch:12},{wch:10},{wch:10}];
+  if (wsCaixas['A1']) wsCaixas['A1'].s = {font:{bold:true}};
+  XLSX.utils.book_append_sheet(wb, wsCaixas, 'Caixas');
+
+  // ── Aba Verniz ──
+  const vernizHead = ['Data','Hora','Tipo','Verniz','Nível','Quantidade'];
+  const vernizRows = histVerniz.map(h => [
+    h.data, h.hora,
+    h.tipo === 'entrada' ? 'Entrada' : h.tipo === 'saida' ? 'Saída' : 'Nível',
+    h.nome, h.nivel || '', h.qty || ''
+  ]);
+  const wsVerniz = XLSX.utils.aoa_to_sheet([vernizHead, ...vernizRows]);
+  wsVerniz['!cols'] = [{wch:12},{wch:8},{wch:10},{wch:12},{wch:14},{wch:10}];
+  XLSX.utils.book_append_sheet(wb, wsVerniz, 'Verniz');
+
+  // ── Aba Descarte ──
+  const descHead = ['Data','Hora','Balde','Tipo','Quantidade'];
+  const descRows = histDscarte.map(h => [
+    h.data, h.hora, 'Balde ' + h.balde,
+    h.tipo === 'limpeza' ? 'Limpeza/Zerado' : 'Descarte', h.qty
+  ]);
+  const wsDesc = XLSX.utils.aoa_to_sheet([descHead, ...descRows]);
+  wsDesc['!cols'] = [{wch:12},{wch:8},{wch:10},{wch:16},{wch:10}];
+  XLSX.utils.book_append_sheet(wb, wsDesc, 'Descarte');
+
+  // ── Aba Placas ──
+  const placasHead = ['Data','Hora','Ação','Código','Nome','Versão'];
+  const placasRows = histPlacas.map(h => [
+    h.data, h.hora, h.label, h.cod, h.nome, h.versao || ''
+  ]);
+  const wsPlacas = XLSX.utils.aoa_to_sheet([placasHead, ...placasRows]);
+  wsPlacas['!cols'] = [{wch:12},{wch:8},{wch:16},{wch:10},{wch:30},{wch:8}];
+  XLSX.utils.book_append_sheet(wb, wsPlacas, 'Placas');
+
+  // ── Aba Etiquetas ──
+  const etiqHead = ['Data','Hora','Tipo','Quantidade'];
+  const etiqRows = histEtiq.map(h => [
+    h.data, h.hora,
+    h.tipo === 'entrada' ? 'Entrada' : 'Saída', h.qty
+  ]);
+  etiqRows.push([]);
+  etiqRows.push(['SALDO ATUAL','','', getSaldoEtiq()]);
+  const wsEtiq = XLSX.utils.aoa_to_sheet([etiqHead, ...etiqRows]);
+  wsEtiq['!cols'] = [{wch:12},{wch:8},{wch:10},{wch:10}];
+  XLSX.utils.book_append_sheet(wb, wsEtiq, 'Etiquetas');
+
+  // Estilo cabeçalhos
+  [wsCaixas, wsVerniz, wsDesc, wsPlacas, wsEtiq].forEach(ws => {
+    const ref = ws['!ref'];
+    if (!ref) return;
+    const range = XLSX.utils.decode_range(ref);
+    for (let C = range.s.c; C <= range.e.c; C++) {
+      const cel = XLSX.utils.encode_cell({r:0, c:C});
+      if (ws[cel]) ws[cel].s = { font:{bold:true}, fill:{fgColor:{rgb:'252C3E'}} };
+    }
+  });
+
+  const agora = new Date();
+  const data = agora.toLocaleDateString('pt-BR').replace(/\//g,'-');
+  XLSX.writeFile(wb, 'Controle_Producao_CanStudio_' + data + '.xlsx');
+  toast('✅ Exportado com sucesso!');
+}
+
+// Enter shortcuts
+document.getElementById('cxEntrada').addEventListener('keydown', e => { if(e.key==='Enter') registrarCaixa('entrada'); });
+document.getElementById('cxSaida').addEventListener('keydown',  e => { if(e.key==='Enter') registrarCaixa('saida'); });
+document.getElementById('novoVerniz').addEventListener('keydown', e => { if(e.key==='Enter') adicionarVerniz(); });
+document.getElementById('etiqEntrada').addEventListener('keydown', e => { if(e.key==='Enter') registrarEtiq('entrada'); });
+document.getElementById('etiqSaida').addEventListener('keydown',   e => { if(e.key==='Enter') registrarEtiq('saida'); });
+
+// ── INIT ──
+buildCaixas();
+buildVerniz();
+buildNiveis();
+atualizarBaldes();
+renderHistCaixas();
+renderHistVerniz();
+renderHistDescarte();
+renderTotais();
+atualizarEtiq();
+renderHistEtiq();
+</script>
+</body>
+</html>
